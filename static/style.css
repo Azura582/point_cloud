@@ -5,37 +5,47 @@
 body {
   margin: 0;
   font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: #f2f5ff;
-  background: radial-gradient(circle at top, #1d2a52 0%, #0e1324 45%, #080b14 100%);
+  color: #0b2540; /* 深色文字用于浅背景 */
+  background: linear-gradient(180deg, #dff3ff 0%, #cfe9ff 35%, #e7f6ff 100%);
 }
 
 .container {
-  width: min(980px, 92vw);
-  margin: 32px auto;
+  width: min(1100px, 94vw);
+  margin: 24px auto;
 }
 
 h1 {
   margin: 0 0 8px;
+  color: #083058;
 }
 
 .desc {
-  opacity: 0.9;
-  margin-bottom: 24px;
+  opacity: 0.95;
+  margin-bottom: 18px;
+  color: #0f3a5a;
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  padding: 18px;
-  margin-bottom: 16px;
-  backdrop-filter: blur(8px);
+  background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(247,251,255,0.95));
+  border: 1px solid rgba(10,60,110,0.08);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 22px;
+  box-shadow: 0 6px 18px rgba(13,57,102,0.06);
+}
+
+/* 当文件选择与上传按钮同列时，限制文件输入最大宽度，防止其覆盖外框或按钮 */
+.row > input[type="file"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 128px); /* 留出上传按钮空间 */
 }
 
 .row {
   display: flex;
-  gap: 10px;
+  gap: 20px; /* 保持较大间距 */
   align-items: center;
+  flex-wrap: wrap; /* 允许换行，防止窄屏或长文件名时重叠 */
 }
 
 .wrap {
@@ -44,11 +54,12 @@ h1 {
 
 button,
 input[type="file"] {
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  border-radius: 18px;
+  border: 1px solid rgba(10,60,110,0.12);
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #e6f3ff, #d8ecff);
+  color: #033550;
+  font-weight: 600;
 }
 
 button {
@@ -56,39 +67,191 @@ button {
 }
 
 button:hover {
-  background: rgba(123, 171, 255, 0.3);
+  background: linear-gradient(180deg, #d0eaff, #c0e1ff);
 }
 
 button.ghost {
-  background: rgba(255, 255, 255, 0.03);
+  background: transparent;
+  border-color: rgba(10,60,110,0.06);
+  color: #0b3a5a;
 }
 
 button.accent {
-  border-color: #7fb5ff;
-  background: rgba(92, 145, 245, 0.35);
+  border-color: #3b8ee6;
+  background: linear-gradient(180deg, #4fa6ff, #2f83e6);
+  color: #fff;
 }
 
 .hint {
   margin-top: 10px;
   font-size: 0.92rem;
-  color: #d2dbff;
+  color: #275778;
 }
 
 .status {
   padding: 10px 12px;
   margin-bottom: 12px;
   border-radius: 10px;
-  background: rgba(89, 153, 255, 0.25);
+  background: linear-gradient(90deg, rgba(91,151,255,0.18), rgba(91,151,255,0.08));
+  color: #063454;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  clear: both;
+  z-index: 0;
 }
 
 .status.error {
-  background: rgba(239, 74, 115, 0.35);
+  background: linear-gradient(90deg, rgba(255,120,130,0.18), rgba(255,120,130,0.08));
 }
 
+/* 画布区域（主要改造点） */
 #viewerFrame {
   width: 100%;
-  height: 520px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 10px;
-  background: #020409;
+  height: 560px;
+  border: 1px solid rgba(3,49,84,0.08);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #bfe9ff 0%, #b6e6ff 20%, #dff6ff 100%);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(12,62,112,0.08) inset;
+}
+
+/* 网格背景（模仿示意图中的海面网格） */
+#viewerFrame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(6,60,96,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(6,60,96,0.05) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+/* 场景左上角的高亮圈样式（通用 small marker） */
+.marker {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff8cc, #ffd98a 30%, rgba(255,160,64,0.2));
+  border: 3px solid rgba(255,210,120,0.6);
+  box-shadow: 0 6px 20px rgba(17,68,130,0.12);
+}
+
+/* 底部控制区样式 */
+.controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  background: transparent;
+}
+
+.controls .big-btn {
+  padding: 14px 22px;
+  border-radius: 22px;
+  font-weight: 700;
+}
+
+/* 右侧信息面板（使用 .card 作为基础，强化标题样式） */
+.info-title {
+  font-weight: 700;
+  color: #053257;
+  background: linear-gradient(90deg, rgba(10,80,150,0.06), rgba(10,80,150,0));
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+/* 表格样式调整 */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(6,60,96,0.04);
+  color: #083853;
+  font-size: 0.95rem;
+}
+
+/* 专门美化文件选择按钮（现代浏览器使用 ::file-selector-button，兼容旧的 WebKit） */
+input[type="file"] {
+  border-radius: 24px;
+  border: 1px solid rgba(10,60,110,0.12);
+  padding: 6px 10px;
+  background: transparent;
+  color: #033550;
+  font-weight: 600;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0; /* 允许在 flex 布局内收缩 */
+  flex: 1 1 auto; /* 在行内占用剩余空间，但可收缩 */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 现代浏览器文件按钮样式 */
+input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 8px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(10,60,110,0.12);
+  background: linear-gradient(180deg, #ffffff, #e6f3ff);
+  color: #033550;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+/* WebKit 旧实现兼容 */
+input[type="file"]::-webkit-file-upload-button {
+  margin-right: 8px;
+  padding: 8px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(10,60,110,0.12);
+  background: linear-gradient(180deg, #ffffff, #e6f3ff);
+  color: #033550;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 上传按钮单独微调，避免与文件选择控件挤在一起 */
+#uploadBtn {
+  padding: 10px 18px;
+  height: 44px;
+  align-self: center;
+  border-radius: 18px;
+  flex: 0 0 auto; /* 固定尺寸，不随行收缩 */
+  min-width: 96px;
+}
+
+/* 模式切换按钮不那么紧密，保证更宽的点击区域 */
+.row.wrap button {
+  min-width: 140px;
+  padding: 12px 18px;
+}
+
+/* 小屏时保持合理间距 */
+@media (max-width: 520px) {
+  .row { gap: 12px; }
+  input[type="file"] { width: 100%; flex: 1 1 100%; }
+  #uploadBtn { width: 100%; flex: 1 1 100%; }
+  .row.wrap { flex-direction: column; align-items: stretch; }
+  .row.wrap button { width: 100%; min-width: unset; }
+  .card { padding: 16px; margin-bottom: 16px; }
+  .row > input[type="file"] { max-width: 100%; }
+  .row.wrap { margin-bottom: 10px; }
+}
+
+/* 响应式微调 */
+@media (max-width: 860px) {
+  #viewerFrame { height: 420px; }
+  .container { margin: 12px; }
 }
