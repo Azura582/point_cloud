@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>点云双模式预览器</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>点云双模式预览器</h1>
+  <p class="desc">上传点云后，点云模式会打开本地 viewer，渲染模式会自动打开 splat 并注入文件。</p>
+
+      <section class="card">
+        <h2>1) 上传文件</h2>
+        <div class="row">
+          <input id="fileInput" type="file" accept=".ply,.splat" />
+          <button id="uploadBtn">上传</button>
+        </div>
+        <div id="fileInfo" class="hint">尚未上传文件</div>
+      </section>
+
+      <section class="card">
+        <h2>2) 切换模式</h2>
+        <div class="row wrap">
+          <button id="startPointBtn" class="accent">点云模式</button>
+          <button id="openRealBtn">渲染模式（自动上传）</button>
+        </div>
+        <div id="status" class="status">等待操作…</div>
+      </section>
+    </main>
+
+    <script>
+      window.__SPLAT_URL__ = "{{ splat_url }}";
+    </script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
