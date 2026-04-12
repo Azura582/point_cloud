@@ -1,38 +1,464 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>点云渲染</title>
-    <link rel="stylesheet" href="/static/style.css" />
-  </head>
-  <body>
-    <main class="container">
-      <h1>点云渲染</h1>
-  <p class="desc">上传点云后，点云模式显示纯点云效果，渲染模式会显示真实渲染场景。</p>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臻绘寰宇 - 3D点云渲染平台</title>
+    <style>
+        html {
+            font-size: 18.7px; /* 原 16px：整体大两号 */
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            text-rendering: geometricPrecision;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
 
-      <section class="card">
-        <h2>1) 上传文件</h2>
-        <div class="row">
-          <input id="fileInput" type="file" accept=".ply,.splat" />
-          <button id="uploadBtn">上传</button>
-        </div>
-        <div id="fileInfo" class="hint">尚未上传文件</div>
-      </section>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Source Han Sans CN', sans-serif;
+        }
 
-      <section class="card">
-        <h2>2) 切换模式</h2>
-        <div class="row wrap">
-          <button id="startPointBtn" class="accent">点云模式</button>
-          <button id="openRealBtn">渲染模式</button>
+        body {
+            background: linear-gradient(135deg, #050a1f 0%, #0a1435 100%);
+            color: #fff;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .title-section {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .main-title {
+            font-family: '汉仪尚巍手书', '站酷高端黑', cursive;
+            font-size: clamp(3.25rem, 8.8vw, 6.5rem);
+            color: #f5d061;
+            text-shadow: 0 0 20px rgba(245, 208, 97, 0.5), 0 0 40px rgba(245, 208, 97, 0.3);
+            margin-bottom: 1rem;
+            letter-spacing: 0.5rem;
+        }
+
+        .sub-title {
+            font-size: clamp(1.1rem, 2.2vw, 1.65rem);
+            color: #e2e8f0;
+            line-height: 1.8;
+            max-width: 900px;
+            margin: 0 auto 1.5rem;
+        }
+
+        .info-text {
+            font-size: clamp(0.9rem, 1.7vw, 1.1rem);
+            color: #94a3b8;
+        }
+
+        .function-card {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 198, 255, 0.3);
+            border-radius: 16px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 700px;
+            box-shadow: 0 8px 32px rgba(0, 198, 255, 0.15);
+            animation: fadeInUp 1s ease-out 0.3s both;
+        }
+
+        .upload-section {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .upload-title {
+            font-size: 1.05rem;
+            color: #00c6ff;
+            margin-bottom: 1rem;
+            font-weight: 400;
+            text-align: center;
+        }
+
+        .upload-btn {
+            display: inline-block;
+            padding: 0.85rem 2.6rem;
+            border: 1px solid #00c6ff;
+            border-radius: 6px;
+            background: rgba(0, 198, 255, 0.1);
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 0.8rem;
+        }
+
+        .upload-btn:hover {
+            background: rgba(0, 198, 255, 0.2);
+            box-shadow: 0 0 10px rgba(0, 198, 255, 0.3);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .file-status {
+            color: #00c6ff;
+            font-size: 0.95rem;
+            min-height: 1rem;
+        }
+
+        .mode-section {
+            text-align: center;
+        }
+
+        .mode-title {
+            font-size: 1.05rem;
+            color: #00c6ff;
+            margin-bottom: 1rem;
+            font-weight: 400;
+        }
+
+        .mode-buttons {
+            display: flex;
+            gap: 1.2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 0.85rem 2.1rem;
+            border: 1px solid rgba(0, 198, 255, 0.4);
+            border-radius: 6px;
+            background: transparent;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mode-btn:hover {
+            border-color: #00c6ff;
+            background: rgba(0, 198, 255, 0.15);
+            box-shadow: 0 0 10px rgba(0, 198, 255, 0.2);
+        }
+
+        .mode-btn.active {
+            background: rgba(0, 198, 255, 0.2);
+            border-color: #00c6ff;
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 1.5rem;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.95rem;
+            z-index: 1;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .function-card { padding: 1.5rem; max-width: 90%; }
+            .mode-buttons { flex-direction: column; gap: 0.8rem; }
+            .mode-btn { width: 100%; }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="container">
+        <div class="title-section">
+            <h1 class="main-title">臻绘寰宇</h1>
+            <p class="sub-title">超图引导与几何锚定的无校准大规模实景3D高斯重建</p>
+            <p class="info-text">第19届全国大学生计算机设计大赛 | 西北工业大学计算机学院</p>
         </div>
-        <div id="status" class="status">等待操作…</div>
-      </section>
-    </main>
+
+        <div class="function-card">
+            <div class="upload-section">
+                <h2 class="upload-title">点云文件上传</h2>
+                <label class="upload-btn" for="file-input">选择点云文件</label>
+                <input type="file" id="file-input" accept=".ply,.splat">
+                <div class="file-status" id="file-status">未上传文件</div>
+            </div>
+
+            <div class="mode-section">
+                <h2 class="mode-title">渲染模式选择</h2>
+                <div class="mode-buttons">
+                    <button class="mode-btn" id="mode1-btn">经典点云渲染</button>
+                    <button class="mode-btn" id="mode2-btn">3D高斯重建渲染</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">© 2026 臻绘寰宇项目组 | 西北工业大学计算机学院</div>
+    </div>
 
     <script>
-      window.__SPLAT_URL__ = "{{ splat_url }}";
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let w = canvas.width = window.innerWidth;
+        let h = canvas.height = window.innerHeight;
+
+        // 核心稳定参数：固定粒子数、固定连线距离、匀速运动
+        const PARTICLE_COUNT = 900;
+        const LINE_DISTANCE = 110;
+        const MOUSE_RADIUS = 120;
+        const particles = [];
+        let mouse = { x: w/2, y: h/2 };
+
+        // 稳定粒子类：仅匀速平移 + 边界复位，无任何不稳定物理计算
+        class Particle {
+            constructor() {
+                // 初始随机位置
+                this.x = Math.random() * w;
+                this.y = Math.random() * h;
+                // 固定匀速速度，绝对稳定无变化
+                this.vx = (Math.random() - 0.5) * 0.3;
+                this.vy = (Math.random() - 0.5) * 0.3;
+                this.radius = Math.random() * 1.2 + 0.4;
+            }
+
+            // 绝对稳定更新：匀速移动，出界后循环回到屏幕内
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // 边界循环复位，永久稳定运行
+                if (this.x < 0) this.x = w;
+                if (this.x > w) this.x = 0;
+                if (this.y < 0) this.y = h;
+                if (this.y > h) this.y = 0;
+
+                // 极轻微鼠标吸附，无加速度、无抖动
+                const dx = mouse.x - this.x;
+                const dy = mouse.y - this.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < MOUSE_RADIUS) {
+                    this.x += dx * 0.008;
+                    this.y += dy * 0.008;
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 198, 255, 0.7)';
+                ctx.fill();
+                return this;
+            }
+        }
+
+        // 初始化粒子
+        function initParticles() {
+            particles.length = 0;
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        // 窗口缩放适配
+        window.addEventListener('resize', () => {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        });
+
+        // 鼠标移动（柔和绑定）
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        // 稳定动画循环
+        function animate() {
+            // 每帧清屏，彻底避免线条堆积
+            ctx.clearRect(0, 0, w, h);
+            
+            // 更新并绘制所有粒子
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            // 绘制建筑感连线，密度永久恒定
+            ctx.lineWidth = 0.4;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p1 = particles[i];
+                    const p2 = particles[j];
+                    const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+                    
+                    if (dist < LINE_DISTANCE) {
+                        const alpha = (1 - dist / LINE_DISTANCE) * 0.25;
+                        ctx.strokeStyle = `rgba(0, 198, 255, ${alpha})`;
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // 启动
+        initParticles();
+        animate();
+
+        // =========================
+        // 与 Flask 后端打通（保持动效不变）
+        // =========================
+        const fileInput = document.getElementById('file-input');
+        const fileStatus = document.getElementById('file-status');
+        const mode1Btn = document.getElementById('mode1-btn');
+        const mode2Btn = document.getElementById('mode2-btn');
+        let selectedFile = null;
+        let isUploading = false;
+        let isStarting = false;
+
+        function setStatus(text, isError = false) {
+            fileStatus.textContent = text;
+            fileStatus.style.color = isError ? '#ff7a8a' : '#00c6ff';
+        }
+
+        function openPendingTab() {
+            const tab = window.open('about:blank', '_blank');
+            return tab || null;
+        }
+
+        async function api(path, { method = 'GET', body } = {}) {
+            const resp = await fetch(path, { method, body });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok) {
+                const msg = data.error || `请求失败: ${resp.status}`;
+                const details = data.details ? `\n${data.details}` : '';
+                throw new Error(msg + details);
+            }
+            return data;
+        }
+
+        async function uploadSelectedFile() {
+            if (isUploading) return;
+            const file = selectedFile;
+            if (!file) {
+                alert('请先上传点云文件！');
+                return;
+            }
+            try {
+                isUploading = true;
+                setStatus('正在上传…');
+                const form = new FormData();
+                form.append('file', file);
+                const data = await api('/api/upload', { method: 'POST', body: form });
+                setStatus(`已上传：${data.filename}`);
+            } catch (e) {
+                setStatus(e.message || '上传失败', true);
+                alert(e.message || '上传失败');
+            } finally {
+                isUploading = false;
+            }
+        }
+
+        fileInput.addEventListener('change', async (e) => {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                setStatus(`已选择：${selectedFile.name}`);
+                // 自动上传一次，避免用户忘记点
+                await uploadSelectedFile();
+            }
+        });
+
+        mode1Btn.addEventListener('click', async () => {
+            if (!selectedFile) { alert('请先上传点云文件！'); return; }
+            if (isStarting) return;
+
+            mode1Btn.classList.add('active');
+            mode2Btn.classList.remove('active');
+
+            const tab = openPendingTab();
+            try {
+                isStarting = true;
+                setStatus('正在启动点云模式…');
+                const data = await api('/api/point-mode/start', { method: 'POST' });
+                if (tab) tab.location.href = data.viewer_url;
+                setStatus('点云模式已打开');
+            } catch (e) {
+                if (tab && !tab.closed) tab.close();
+                setStatus(e.message || '点云模式启动失败', true);
+                alert(e.message || '点云模式启动失败');
+            } finally {
+                isStarting = false;
+            }
+        });
+
+        mode2Btn.addEventListener('click', async () => {
+            if (!selectedFile) { alert('请先上传点云文件！'); return; }
+            if (isStarting) return;
+
+            mode2Btn.classList.add('active');
+            mode1Btn.classList.remove('active');
+
+            const tab = openPendingTab();
+            try {
+                isStarting = true;
+                setStatus('正在生成渲染链接…');
+                const data = await api('/api/render-mode/start', { method: 'POST' });
+                if (tab) tab.location.href = data.render_url;
+                setStatus('渲染模式已打开');
+            } catch (e) {
+                const fallback = 'https://antimatter15.com/splat/';
+                if (tab && !tab.closed) tab.location.href = fallback;
+                setStatus(e.message || '渲染模式启动失败', true);
+                alert(e.message || '渲染模式启动失败');
+            } finally {
+                isStarting = false;
+            }
+        });
+
+        // 启动时尝试读取状态（不影响动效）
+        (async function initStatus() {
+            try {
+                const d = await api('/api/status');
+                if (d.last_file) {
+                    setStatus('检测到最近上传文件，可直接选择模式');
+                }
+            } catch {
+                // ignore
+            }
+        })();
     </script>
-    <script src="/static/app.js"></script>
-  </body>
+</body>
 </html>

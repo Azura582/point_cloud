@@ -17,6 +17,9 @@ BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
+FRONTEND_DIST = BASE_DIR / "static" / "dist"
+FRONTEND_MANIFEST = FRONTEND_DIST / ".vite" / "manifest.json"
+
 POINT_VIEWER_PORT = int(os.environ.get("POINT_VIEWER_PORT", "8080"))
 WEB_PORT = int(os.environ.get("WEB_PORT", "5000"))
 SPLAT_URL = "https://antimatter15.com/splat/"
@@ -64,9 +67,27 @@ def _corsify_response(resp):
     return resp
 
 
+def _load_vite_manifest():
+    try:
+        if FRONTEND_MANIFEST.exists():
+            import json
+
+            return json.loads(FRONTEND_MANIFEST.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return None
+
+
 @app.route("/")
 def index():
-    return render_template("index.html", splat_url=SPLAT_URL)
+    # 前端页面已迁移到 templates/index.html，直接渲染
+    return render_template("index.html")
+
+
+@app.route("/scan")
+def scan():
+    # 兼容旧入口
+    return render_template("index.html")
 
 
 @app.route("/api/upload", methods=["POST"])

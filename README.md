@@ -49,4 +49,3 @@ python app.py
 - 推荐：最新版 **Chrome / Edge**
 - Firefox：多数功能可用，但在渲染模式场景下，可能出现策略拦截
 - Safari：兼容性最不稳定，建议优先用 Chrome/Edge
-
